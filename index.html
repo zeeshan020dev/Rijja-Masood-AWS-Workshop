@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AWS Workshop To-Do App</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 60px auto; background: #f4f4f4; }
+  h1 { color: #232F3E; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  input { padding: 10px; flex: 1; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+  button { padding: 10px 16px; font-size: 16px; background: #FF9900; border: none; color: white; cursor: pointer; border-radius: 4px; }
+  button:hover { background: #e07b00; }
+  ul { list-style: none; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    background: white;
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  li input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 10px;
+    cursor: pointer;
+    accent-color: #FF9900;
+  }
+  .task-text { flex: 1; font-size: 15px; word-break: break-word; }
+  .task-text.done { text-decoration: line-through; color: #999; }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #cc0000;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .delete-btn:hover { color: #900; }
+  #status { color: #888; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>☁️ AWS Workshop To-Do App</h1>
+  <p id="status">Connecting to backend...</p>
+  <div class="input-row">
+    <input id="taskInput" placeholder="Add a new task" onkeypress="if(event.key==='Enter') addTask()">
+    <button onclick="addTask()">Add</button>
+  </div>
+  <ul id="taskList"></ul>
+
+<script>
+  // Backend EC2 instance
+  const API_URL = "http://3.26.101.158:3000";
+
+  async function loadTasks() {
+    try {
+      const res = await fetch(`${API_URL}/tasks`);
+      const tasks = await res.json();
+      document.getElementById("status").innerText = "✅ Connected to backend";
+      renderTasks(tasks);
+    } catch (e) {
+      document.getElementById("status").innerText = "❌ Cannot reach backend — check API_URL and security group";
+    }
+  }
+
+  function renderTasks(tasks) {
+    const list = document.getElementById("taskList");
+    list.innerHTML = "";
+    tasks.forEach(t => {
+      const li = document.createElement("li");
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = !!t.done;
+      checkbox.onchange = () => toggleTask(t.id);
+
+      const span = document.createElement("span");
+      span.className = "task-text" + (t.done ? " done" : "");
+      span.innerText = t.task;
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "delete-btn";
+      delBtn.innerHTML = "✕";
+      delBtn.title = "Delete task";
+      delBtn.onclick = () => deleteTask(t.id);
+
+      li.appendChild(checkbox);
+      li.appendChild(span);
+      li.appendChild(delBtn);
+      list.appendChild(li);
+    });
+  }
+
+  async function addTask() {
+    const input = document.getElementById("taskInput");
+    if (!input.value.trim()) return;
+    await fetch(`${API_URL}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task: input.value.trim() })
+    });
+    input.value = "";
+    loadTasks();
+  }
+
+  async function toggleTask(id) {
+    await fetch(`${API_URL}/tasks/${id}`, { method: "PATCH" });
+    loadTasks();
+  }
+
+  async function deleteTask(id) {
+    await fetch(`${API_URL}/tasks/${id}`, { method: "DELETE" });
+    loadTasks();
+  }
+
+  loadTasks();
+</script>
+</body>
+</html>
