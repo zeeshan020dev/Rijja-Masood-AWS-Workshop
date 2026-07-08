@@ -456,4 +456,4 @@ For issues or questions:
 
 ---
 
-**Happy coding! 🎉** Deploy your first application on AWS with this workshop.
+Deploy your first application on AWS with this workshop.
